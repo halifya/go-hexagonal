@@ -1,9 +1,6 @@
 package repository
 
 import (
-	"database/sql"
-	"errors"
-
 	"gorm.io/gorm"
 )
 
@@ -28,9 +25,6 @@ func (r customerRepositoryDB) GetAll() ([]Customer, error) {
 func (r customerRepositoryDB) GetById(id int) (*Customer, error) {
 	customer := Customer{}
 	if err := r.db.First(&customer, "id = ?", id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, sql.ErrNoRows
-		}
 		return nil, err
 	}
 	return &customer, nil

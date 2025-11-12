@@ -2,20 +2,35 @@ package main
 
 import (
 	"bank/handler"
+	"bank/logs"
 	"bank/repository"
 	"bank/services"
 	"fmt"
+	"log"
 	"net/http"
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gorilla/mux"
+	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 func main() {
-	// GORM connection for auto migrate
-	gormDB, err := gorm.Open(mysql.Open("admin:admin_p@ssword@tcp(127.0.0.1:3307)/banking?parseTime=true"), &gorm.Config{})
+	initConfig()
+
+	// Connect to database
+	dns := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		viper.GetString("database.user"),
+		viper.GetString("database.password"),
+		viper.GetString("database.host"),
+		viper.GetString("database.port"),
+		viper.GetString("database.name"),
+	)
+	gormDB, err := gorm.Open(mysql.Open(dns), &gorm.Config{
+		Logger: logger.Discard, // <-- ปิด log ทั้งหมด
+	})
 	if err != nil {
 		panic(err)
 	}
@@ -29,6 +44,9 @@ func main() {
 	fmt.Println("Database migration completed successfully!")
 
 	customerRepository := repository.NewCustomerRepositoryDB(gormDB)
+	customerRepositoryMock := repository.NewCustomerRepositoryMock()
+	_ = customerRepository
+	_ = customerRepositoryMock
 	customerService := services.NewCustomerService(customerRepository)
 	customerHandler := handler.NewCustomerHandler(customerService)
 
@@ -36,5 +54,17 @@ func main() {
 	router.HandleFunc("/customers", customerHandler.GetCustomers).Methods("GET")
 	router.HandleFunc("/customers/{id}", customerHandler.GetCustomer).Methods("GET")
 
-	http.ListenAndServe(":8080", router)
+	port := viper.GetString("app.port")
+	logs.Info("Server started at port" + port + "...")
+	http.ListenAndServe(fmt.Sprintf(":%s", port), router)
+}
+
+func initConfig() {
+	viper.SetConfigName("config")
+	viper.SetConfigType("yaml")
+	viper.AddConfigPath(".")
+	err := viper.ReadInConfig()
+	if err != nil {
+		log.Fatal(err)
+	}
 }

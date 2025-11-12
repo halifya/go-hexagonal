@@ -1,10 +1,10 @@
 package services
 
 import (
+	"bank/logs"
 	"bank/repository"
 	"database/sql"
 	"errors"
-	"log"
 )
 
 type customerService struct {
@@ -18,7 +18,7 @@ func NewCustomerService(customerRepo repository.CustomerRepository) customerServ
 func (c customerService) GetCustomers() ([]CustomerResponse, error) {
 	customers, err := c.customerRepo.GetAll()
 	if err != nil {
-		log.Println(err)
+		logs.Error(err)
 		return nil, err
 	}
 
@@ -41,7 +41,7 @@ func (c customerService) GetCustomer(id int) (*CustomerResponse, error) {
 			return nil, errors.New("customer not found")
 		}
 
-		log.Println(err)
+		logs.Error(err)
 		return nil, err
 	}
 	return &CustomerResponse{
