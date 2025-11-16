@@ -1,10 +1,12 @@
 package services
 
 import (
+	"bank/errs"
 	"bank/logs"
 	"bank/repository"
 	"database/sql"
-	"errors"
+
+	"gorm.io/gorm"
 )
 
 type customerService struct {
@@ -19,7 +21,7 @@ func (c customerService) GetCustomers() ([]CustomerResponse, error) {
 	customers, err := c.customerRepo.GetAll()
 	if err != nil {
 		logs.Error(err)
-		return nil, err
+		return nil, errs.ErrInternalServerError()
 	}
 
 	customerResponse := []CustomerResponse{}
@@ -38,12 +40,19 @@ func (c customerService) GetCustomer(id int) (*CustomerResponse, error) {
 	if err != nil {
 
 		if err == sql.ErrNoRows {
-			return nil, errors.New("customer not found")
+			logs.Error("Sql customer not found")
+			return nil, errs.ErrNotFoundError("Customer not found")
+		}
+
+		if err == gorm.ErrRecordNotFound {
+			logs.Error("Gorm customer not found")
+			return nil, errs.ErrNotFoundError("Customer not found")
 		}
 
 		logs.Error(err)
-		return nil, err
+		return nil, errs.ErrInternalServerError()
 	}
+
 	return &CustomerResponse{
 		Id:     customer.Id,
 		Name:   customer.Name,

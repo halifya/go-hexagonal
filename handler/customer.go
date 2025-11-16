@@ -20,8 +20,7 @@ func NewCustomerHandler(customerService services.CustomerService) customerHandle
 func (h customerHandler) GetCustomers(w http.ResponseWriter, r *http.Request) {
 	customers, err := h.customerService.GetCustomers()
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(err.Error()))
+		handleError(w, err)
 		return
 	}
 
@@ -33,8 +32,7 @@ func (h customerHandler) GetCustomer(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(mux.Vars(r)["id"])
 	customer, err := h.customerService.GetCustomer(id)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(err.Error()))
+		handleError(w, err)
 		return
 	}
 
