@@ -36,7 +36,7 @@ func main() {
 	}
 
 	// Auto migrate
-	err = gormDB.AutoMigrate(&repository.Customer{})
+	err = gormDB.AutoMigrate(&repository.Customer{}, &repository.Account{})
 	if err != nil {
 		panic(err)
 	}
@@ -50,12 +50,19 @@ func main() {
 	customerService := services.NewCustomerService(customerRepository)
 	customerHandler := handler.NewCustomerHandler(customerService)
 
+	accountRepository := repository.NewAccountRepositoryDB(gormDB)
+	accountService := services.NewAccountService(accountRepository)
+	accountHandler := handler.NewAccountHandler(accountService)
+
 	router := mux.NewRouter()
 	router.HandleFunc("/customers", customerHandler.GetCustomers).Methods("GET")
 	router.HandleFunc("/customers/{id}", customerHandler.GetCustomer).Methods("GET")
 
+	router.HandleFunc("/customers/{customerID}/accounts", accountHandler.GetAccounts).Methods("GET")
+	router.HandleFunc("/customers/{customerID}/accounts", accountHandler.NewAccount).Methods("POST")
+
 	port := viper.GetString("app.port")
-	logs.Info("Server started at port" + port + "...")
+	logs.Info("Server started at port : " + port)
 	http.ListenAndServe(fmt.Sprintf(":%s", port), router)
 }
 

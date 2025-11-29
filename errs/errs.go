@@ -22,3 +22,7 @@ func ErrNotFoundError(message string) AppError {
 func ErrInternalServerError() AppError {
 	return NewAppError(http.StatusInternalServerError, "Unexpected error")
 }
+
+func NewValidationError(message string) AppError {
+	return AppError{Code: http.StatusUnprocessableEntity, Message: message}
+}
